@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>VoxDiag — Diagnóstico Inteligente por Voz</title>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700;1,400&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <!-- face-api.js desde CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/face-api.js@0.22.2/dist/face-api.min.js"></script>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+ 
+<!-- ===================== HEADER ===================== -->
+<header>
+  <div class="container">
+    <div class="header-inner">
+      <div class="logo">
+        <div class="logo-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="#00e5c8" stroke-width="2">
+            <path d="M12 2a10 10 0 100 20A10 10 0 0012 2z" stroke-dasharray="2 3"/>
+            <path d="M8 12h1l2-4 2 8 2-4h1"/>
+          </svg>
+        </div>
+        <div>
+          <div class="logo-text">Vox<span>Diag</span></div>
+          <div class="logo-sub">Sistema Experto + ML · Diagnóstico por Voz</div>
+        </div>
+      </div>
+      <div class="header-status">
+        <div class="status-dot"></div>
+        SISTEMA ACTIVO
+      </div>
+    </div>
+  </div>
+</header>
+ 
+<!-- ===================== HERO ===================== -->
+<div class="hero">
+  <div class="container">
+    <div class="hero-tag">SIST1504 · Sistemas Inteligentes y Machine Learning</div>
+    <h1>Diagnóstico de <span class="highlight">Estado</span><br>Cognitivo por Voz</h1>
+    <p>Combina extracción de características acústicas mediante ML con un sistema experto basado en reglas para detectar indicadores de estrés, fatiga, ansiedad, tristeza, calma y enojo.</p>
+  </div>
+</div>
+ 
+<!-- ===================== MAIN CONTENT ===================== -->
+<div class="container">
+  <div class="main-grid">
+ 
+    <!-- ══════════ LEFT ══════════ -->
+    <div style="display:flex; flex-direction:column; gap:20px;">
+ 
+      <!-- Panel: Monitor de señal de voz -->
+      <div class="panel waveform-panel">
+        <div class="panel-header">
+          <span class="panel-title">Monitor de Señal de Voz</span>
+          <span id="recStatusBadge" style="font-size:0.6rem; color:var(--text-dim); letter-spacing:0.1em;">EN ESPERA</span>
+        </div>
+        <div class="waveform-area">
+          <canvas id="waveformCanvas" width="800" height="130"></canvas>
+        </div>
+ 
+        <!-- Indicador de calidad de audio -->
+        <div class="quality-bar-wrap">
+          <div class="quality-track">
+            <div class="quality-fill" id="qualityBar"></div>
+          </div>
+          <span class="quality-label" id="qualityBadge">EN ESPERA</span>
+        </div>
+ 
+        <div class="record-section">
+          <button class="btn-record" id="btnRecord" onclick="toggleRecording()">
+            <svg id="micIcon" viewBox="0 0 24 24" fill="none" stroke="#00e5c8" stroke-width="2">
+              <rect x="9" y="2" width="6" height="13" rx="3"/>
+              <path d="M5 10a7 7 0 0014 0M12 19v3M8 22h8"/>
+            </svg>
+          </button>
+          <div class="record-info">
+            <div class="record-label" id="recLabel">Presiona para Grabar</div>
+            <div class="record-sublabel" id="recSublabel">Habla durante al menos 5 segundos para mejores resultados</div>
+          </div>
+          <div class="timer" id="timerDisplay">00:00</div>
+        </div>
+ 
+        <div class="notice">
+          <strong>Nota:</strong> Para análisis real conecta el backend — <code>python main.py</code> —
+          y descomenta el bloque <code>fetch()</code> en <code>app.js</code>.
+        </div>
+ 
+        <button class="btn-analyze" id="btnAnalyze" disabled onclick="analyzeVoice()">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+            <circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/>
+          </svg>
+          ANALIZAR CON SISTEMA EXPERTO
+        </button>
+ 
+        <div class="features-row" id="featRow">
+          <span class="feat-chip">PITCH</span>
+          <span class="feat-chip">TONO</span>
+          <span class="feat-chip">PAUSAS</span>
+          <span class="feat-chip">VELOCIDAD</span>
+          <span class="feat-chip">ENERGÍA</span>
+          <span class="feat-chip">MFCC</span>
+          <span class="feat-chip">JITTER</span>
+          <span class="feat-chip">SHIMMER</span>
+          <span class="feat-chip">ZCR</span>
+          <span class="feat-chip">CENTROIDE</span>
+        </div>
+      </div>
+ 
+      <!-- Panel: Características acústicas -->
+      <div class="panel">
+        <div class="panel-header">
+          <span class="panel-title">Características Acústicas Extraídas</span>
+        </div>
+        <div class="metrics-grid">
+          <div class="metric-cell">
+            <div class="metric-label">Pitch Promedio (Hz)</div>
+            <div class="metric-value accent" id="mPitch">—</div>
+            <div class="metric-bar"><div class="metric-bar-fill" id="mPitchBar" style="width:0%;background:var(--accent);"></div></div>
+          </div>
+          <div class="metric-cell">
+            <div class="metric-label">Velocidad del Habla</div>
+            <div class="metric-value" id="mSpeed">—</div>
+            <div class="metric-bar"><div class="metric-bar-fill" id="mSpeedBar" style="width:0%;background:var(--accent2);"></div></div>
+          </div>
+          <div class="metric-cell">
+            <div class="metric-label">Pausas Detectadas</div>
+            <div class="metric-value warn" id="mPauses">—</div>
+            <div class="metric-bar"><div class="metric-bar-fill" id="mPausesBar" style="width:0%;background:var(--yellow);"></div></div>
+          </div>
+          <div class="metric-cell">
+            <div class="metric-label">Energía RMS</div>
+            <div class="metric-value" id="mEnergy">—</div>
+            <div class="metric-bar"><div class="metric-bar-fill" id="mEnergyBar" style="width:0%;background:var(--green);"></div></div>
+          </div>
+          <div class="metric-cell">
+            <div class="metric-label">Variación Tonal</div>
+            <div class="metric-value" id="mTone">—</div>
+            <div class="metric-bar"><div class="metric-bar-fill" id="mToneBar" style="width:0%;background:var(--accent);"></div></div>
+          </div>
+          <div class="metric-cell">
+            <div class="metric-label">Jitter (%)</div>
+            <div class="metric-value" id="mJitter">—</div>
+            <div class="metric-bar"><div class="metric-bar-fill" id="mJitterBar" style="width:0%;background:var(--warn);"></div></div>
+          </div>
+        </div>
+      </div>
+ 
+      <!-- Panel: Cámara + Análisis Facial -->
+      <!-- Panel: Cámara + Análisis Facial -->
+<div class="panel">
+  <div class="panel-header">
+    <span class="panel-title">Análisis Facial en Tiempo Real</span>
+    <button class="btn-small" id="btnCamera" onclick="toggleCamera()">📷 Activar Cámara</button>
+  </div>
+  <div class="camera-area">
+    <div class="camera-placeholder" id="cameraPlaceholder">
+      <div style="font-size:2.5rem;opacity:0.3;">📷</div>
+      <div style="font-size:0.65rem;color:var(--text-dim);letter-spacing:0.1em;margin-top:10px;">CÁMARA INACTIVA</div>
+      <div style="font-size:0.6rem;color:var(--text-dim);margin-top:4px;">Activa para detectar expresiones</div>
+    </div>
+    <div style="display:none;position:relative;width:100%;height:100%;" id="cameraLive">
+      <video id="faceVideo" autoplay muted playsinline style="display:none;width:100%;height:100%;object-fit:cover;"></video>
+      <canvas id="faceCanvas"
+              style="display:none;position:absolute;top:0;left:0;width:100%;height:100%;"></canvas>
+      <div id="faceOverlay" style="display:none;position:absolute;bottom:10px;left:10px;right:10px;">
+        <div class="face-result-badge">
+          <span id="faceResultLabel" style="font-size:0.8rem;color:var(--accent);font-family:'Syne',sans-serif;font-weight:700;">Detectando...</span>
+          <span id="faceConfidence" style="font-size:0.65rem;color:var(--text-dim);margin-left:8px;"></span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Barra de expresiones detectadas -->
+  <div id="faceExpBars" style="display:none;padding:14px 16px;border-top:1px solid var(--border);">
+    <div style="font-size:0.6rem;color:var(--text-dim);letter-spacing:0.12em;text-transform:uppercase;margin-bottom:10px;">Expresiones Detectadas</div>
+    <div id="faceBarsList"></div>
+  </div>
+</div>
+
+      <!-- Panel: Recomendaciones -->
+      <div class="panel" id="recommendationsPanel" style="display:none;">
+        <div class="panel-header">
+          <span class="panel-title">Recomendaciones Personalizadas</span>
+        </div>
+        <div id="combinedDiagBox" style="
+  font-family:'Syne',sans-serif; font-weight:800; font-size:1rem;
+  padding:12px 16px; border-bottom:1px solid var(--border);
+  letter-spacing:0.02em;"></div>
+        <div id="recList" style="padding:16px;display:flex;flex-direction:column;gap:10px;"></div>
+      </div>
+ 
+    </div><!-- /LEFT -->
+ 
+    <!-- ══════════ RIGHT ══════════ -->
+    <div style="display:flex;flex-direction:column;gap:20px;">
+ 
+      <!-- Panel: Diagnóstico -->
+      <div class="panel" style="position:relative;">
+        <div class="panel-header">
+          <span class="panel-title">Diagnóstico del Sistema Experto</span>
+        </div>
+ 
+        <div id="emptyState" class="empty-state">
+          <div class="empty-icon">🎙️</div>
+          <div>Graba tu voz y presiona<br><strong style="color:var(--accent)">ANALIZAR</strong><br>para ver el diagnóstico</div>
+        </div>
+ 
+        <div id="resultContent" style="display:none;">
+          <div class="result-section">
+            <div style="margin-bottom:16px;">
+              <div style="font-size:0.6rem;color:var(--text-dim);letter-spacing:0.15em;text-transform:uppercase;margin-bottom:8px;">Diagnóstico Principal</div>
+              <div id="mainDiagnosis" style="font-family:'Syne',sans-serif;font-size:1.4rem;font-weight:800;color:#fff;"></div>
+              <div id="mainSub" style="font-size:0.7rem;color:var(--text-dim);margin-top:4px;"></div>
+            </div>
+ 
+            <!-- Card Fatiga -->
+            <div class="diagnosis-card" id="cardFatiga">
+              <div class="diagnosis-header">
+                <div class="diag-icon">😴</div>
+                <div><div class="diag-name">Fatiga</div></div>
+                <div class="diag-tag tag-low" id="tagFatiga">BAJO</div>
+              </div>
+              <div class="diagnosis-body">
+                <div class="diag-confidence"><span>Confianza</span><strong id="conf_fatiga">0%</strong></div>
+                <div class="confidence-bar"><div class="confidence-fill" id="bar_fatiga" style="width:0%;background:linear-gradient(90deg,var(--yellow),var(--warn));"></div></div>
+                <div class="diag-rules">
+                  <div class="rule-item" id="rFatiga1">IF pitch_bajo AND pausas_largas → fatiga posible</div>
+                  <div class="rule-item" id="rFatiga2">IF energia_baja AND velocidad_baja → fatiga confirmada</div>
+                  <div class="rule-item" id="rFatiga3">IF variacion_tonal_baja → monotonía (señal de fatiga)</div>
+                </div>
+              </div>
+            </div>
+ 
+            <!-- Card Estrés -->
+            <div class="diagnosis-card" id="cardEstres">
+              <div class="diagnosis-header">
+                <div class="diag-icon">🔥</div>
+                <div><div class="diag-name">Estrés</div></div>
+                <div class="diag-tag tag-low" id="tagEstres">BAJO</div>
+              </div>
+              <div class="diagnosis-body">
+                <div class="diag-confidence"><span>Confianza</span><strong id="conf_estres">0%</strong></div>
+                <div class="confidence-bar"><div class="confidence-fill" id="bar_estres" style="width:0%;background:linear-gradient(90deg,var(--accent2),var(--red));"></div></div>
+                <div class="diag-rules">
+                  <div class="rule-item" id="rEstres1">IF pitch_alto AND velocidad_alta → estrés posible</div>
+                  <div class="rule-item" id="rEstres2">IF jitter_alto AND shimmer_alto → tensión vocal</div>
+                  <div class="rule-item" id="rEstres3">IF pausas_cortas AND energia_alta → activación simpática</div>
+                </div>
+              </div>
+            </div>
+ 
+            <!-- Card Ansiedad -->
+            <div class="diagnosis-card" id="cardAnsiedad">
+              <div class="diagnosis-header">
+                <div class="diag-icon">😰</div>
+                <div><div class="diag-name">Ansiedad</div></div>
+                <div class="diag-tag tag-low" id="tagAnsiedad">BAJO</div>
+              </div>
+              <div class="diagnosis-body">
+                <div class="diag-confidence"><span>Confianza</span><strong id="conf_ansiedad">0%</strong></div>
+                <div class="confidence-bar"><div class="confidence-fill" id="bar_ansiedad" style="width:0%;background:linear-gradient(90deg,var(--warn),var(--red));"></div></div>
+                <div class="diag-rules">
+                  <div class="rule-item" id="rAnsiedad1">IF jitter_alto AND velocidad_alta AND pocas_pausas → ansiedad posible</div>
+                  <div class="rule-item" id="rAnsiedad2">IF ZCR_alta OR variacion_tonal_excesiva → tensión nerviosa</div>
+                </div>
+              </div>
+            </div>
+ 
+            <!-- Card Tristeza -->
+            <div class="diagnosis-card" id="cardTristeza">
+              <div class="diagnosis-header">
+                <div class="diag-icon">😢</div>
+                <div><div class="diag-name">Tristeza</div></div>
+                <div class="diag-tag tag-low" id="tagTristeza">BAJO</div>
+              </div>
+              <div class="diagnosis-body">
+                <div class="diag-confidence"><span>Confianza</span><strong id="conf_tristeza">0%</strong></div>
+                <div class="confidence-bar"><div class="confidence-fill" id="bar_tristeza" style="width:0%;background:linear-gradient(90deg,var(--accent2),#3a5a70);"></div></div>
+                <div class="diag-rules">
+                  <div class="rule-item" id="rTristeza1">IF pitch_bajo AND energia_baja AND velocidad_baja → tristeza posible</div>
+                  <div class="rule-item" id="rTristeza2">IF muchas_pausas AND variacion_tonal_baja → voz apagada</div>
+                </div>
+              </div>
+            </div>
+ 
+            <!-- Card Calma -->
+            <div class="diagnosis-card active-normal" id="cardCalma">
+              <div class="diagnosis-header">
+                <div class="diag-icon">😌</div>
+                <div><div class="diag-name">Calma / Relajado</div></div>
+                <div class="diag-tag tag-low" id="tagCalma">ALTO</div>
+              </div>
+              <div class="diagnosis-body">
+                <div class="diag-confidence"><span>Confianza</span><strong id="conf_calma">0%</strong></div>
+                <div class="confidence-bar"><div class="confidence-fill" id="bar_calma" style="width:0%;background:linear-gradient(90deg,var(--accent),var(--green));"></div></div>
+                <div class="diag-rules">
+                  <div class="rule-item" id="rCalma1">IF pitch_normal AND velocidad_normal → parámetros estables</div>
+                  <div class="rule-item" id="rCalma2">IF jitter_bajo AND shimmer_bajo AND energia_estable → voz tranquila</div>
+                </div>
+              </div>
+            </div>
+ 
+            <!-- Card Enojo -->
+            <div class="diagnosis-card" id="cardEnojo">
+              <div class="diagnosis-header">
+                <div class="diag-icon">😠</div>
+                <div><div class="diag-name">Enojo</div></div>
+                <div class="diag-tag tag-low" id="tagEnojo">BAJO</div>
+              </div>
+              <div class="diagnosis-body">
+                <div class="diag-confidence"><span>Confianza</span><strong id="conf_enojo">0%</strong></div>
+                <div class="confidence-bar"><div class="confidence-fill" id="bar_enojo" style="width:0%;background:linear-gradient(90deg,#ff6b35,var(--red));"></div></div>
+                <div class="diag-rules">
+                  <div class="rule-item" id="rEnojo1">IF pitch_muy_alto AND energia_muy_alta → enojo posible</div>
+                  <div class="rule-item" id="rEnojo2">IF shimmer_alto AND centroide_espectral_alto → agresividad vocal</div>
+                </div>
+              </div>
+            </div>
+ 
+          </div><!-- /result-section -->
+        </div><!-- /resultContent -->
+ 
+        <div class="analyzing-overlay" id="analyzingOverlay">
+          <div class="spinner"></div>
+          <div class="analyzing-text">Procesando señal de voz...</div>
+        </div>
+      </div><!-- /panel diagnóstico -->
+ 
+      <!-- Panel: Historial de sesiones -->
+      <div class="panel">
+        <div class="panel-header">
+          <span class="panel-title">Historial de Sesiones</span>
+          <button class="btn-small danger" onclick="clearLocalHistory()">🗑 Borrar</button>
+        </div>
+        <div style="padding:12px;">
+          <div id="historyEmpty" class="empty-state" style="padding:20px 0;">
+            <div class="empty-icon" style="font-size:1.4rem;">📋</div>
+            <div>Aún no hay sesiones registradas</div>
+          </div>
+          <div id="historyList"></div>
+        </div>
+      </div>
+ 
+    </div><!-- /RIGHT -->
+  </div><!-- /main-grid -->
+ 
+  <!-- BOTTOM: tarjetas de tecnología -->
+  <div class="bottom-grid">
+    <div class="feature-card">
+      <div class="feature-icon">🎙️</div>
+      <div class="feature-name">Captura de Voz</div>
+      <div class="feature-desc">MediaRecorder API para captura en tiempo real. Visualización de onda con Web Audio API y AnalyserNode.</div>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon">📊</div>
+      <div class="feature-name">Extracción ML</div>
+      <div class="feature-desc">Python + librosa extrae MFCC, pitch, energía, jitter, shimmer, ZCR y centroide espectral.</div>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon">🧠</div>
+      <div class="feature-name">Sistema Experto</div>
+      <div class="feature-desc">Motor de reglas IF-THEN para 6 estados: fatiga, estrés, ansiedad, tristeza, calma y enojo.</div>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon">👁️</div>
+      <div class="feature-name">Análisis Facial</div>
+      <div class="feature-desc">face-api.js detecta expresiones en tiempo real y complementa el diagnóstico de voz con datos visuales.</div>
+    </div>
+  </div>
+ 
+</div><!-- /container -->
+ 
+<!-- ===================== MODAL: GUARDAR SESIÓN ===================== -->
+<div class="modal-overlay" id="saveModal" style="display:none;">
+  <div class="modal-box">
+    <div class="modal-icon">💾</div>
+    <div class="modal-title">¿Guardar esta sesión?</div>
+    <div class="modal-sub">Si guardas, el resultado estará disponible cuando vuelvas a abrir la página. Si no, se borrará al cerrar.</div>
+    <div class="modal-actions">
+      <button class="btn-analyze" id="btnSaveYes" style="margin:0;width:auto;padding:10px 24px;font-size:0.7rem;">
+        ✔ SÍ, GUARDAR
+      </button>
+      <button class="btn-small" id="btnSaveNo" style="padding:10px 20px;font-size:0.7rem;border-radius:8px;cursor:pointer;">
+        No, solo en memoria
+      </button>
+    </div>
+  </div>
+</div>
+ 
+<!-- ===================== TOAST ===================== -->
+<div id="toast" style="
+  position:fixed; bottom:16px; left:50%; transform:translateX(-50%);
+  background:var(--surface2); border:1px solid var(--border); color:var(--accent);
+  font-size:0.7rem; letter-spacing:0.08em; padding:10px 20px; border-radius:20px;
+  opacity:0; transition:opacity 0.4s, bottom 0.4s; z-index:999; pointer-events:none;
+"></div>
+ 
+<script src="app.js"></script>
+</body>
+</html>
